@@ -1,0 +1,9 @@
+/* Public project values; administrator authentication lives only in memory. */
+(() => {
+ const config=window.privateMusicConfig;let client;
+ async function auth(){if(!client){const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2.49.8');client=createClient(config.supabaseUrl,config.supabaseKey,{auth:{persistSession:false,autoRefreshToken:true,detectSessionInUrl:false}});}return client;}
+ async function rpc(name,body={},admin=false){let token;if(admin){const c=await auth(),{data:{session}}=await c.auth.getSession();if(!session)throw Error('Sign in to manage releases and analytics.');token=session.access_token;}const response=await fetch(`${config.supabaseUrl}/rest/v1/rpc/${name}`,{method:'POST',cache:'no-store',headers:{apikey:config.supabaseKey,'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`}:{})},body:JSON.stringify(body)});let result;try{result=await response.json();}catch{throw Error('The release service is unavailable. Please try again.');}if(!response.ok)throw Error(result.message||'The release service could not complete this request.');return result;}
+ const services={spotify:'Spotify',apple:'Apple Music',beatport:'Beatport',youtube:'YouTube',soundcloud:'SoundCloud',bandcamp:'Bandcamp',tidal:'TIDAL'};
+ function validLink(key,value){try{const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.port)return false;const domains={spotify:['open.spotify.com'],apple:['music.apple.com'],beatport:['beatport.com','www.beatport.com'],youtube:['youtube.com','www.youtube.com','music.youtube.com','youtu.be'],soundcloud:['soundcloud.com','www.soundcloud.com'],tidal:['tidal.com','www.tidal.com','listen.tidal.com']};return key==='bandcamp'?u.hostname==='bandcamp.com'||/^[a-z0-9-]+\.bandcamp\.com$/.test(u.hostname):domains[key]?.includes(u.hostname);}catch{return false;}}
+ window.FreqAPI={rpc,auth,services,validLink};
+})();
