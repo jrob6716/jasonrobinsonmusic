@@ -6,7 +6,7 @@ The content studio uses Web Audio, Canvas and MediaRecorder to analyze and rende
 
 Audio files are capped at 150 MB and 15 minutes; artwork at 20 MB. Clips can be 5–30 seconds. Analysis uses RMS energy and onset autocorrelation to estimate tempo and recommend an energetic excerpt. Results are heuristic, not musicological or hook recognition, and can be overridden. Browser results may differ from the Python/Librosa prototype. Encoding duration can include a small amount of browser scheduling overhead.
 
-Smart links, release pages and shared analytics are implemented separately; see `backend/freq-smart-links.md`. The calendar and social publishing remain prototypes. The studio does not automatically publish generated videos.
+Smart links, release pages and shared analytics are implemented separately; see `backend/freq-smart-links.md`. Phase 2 adds automatic visuals, local/stock media editing, caption drafts and a local posting calendar; see `freq/PHASE2.md`. Social publishing remains manual.
 
 Local validation with Chrome and FFmpeg installed:
 
