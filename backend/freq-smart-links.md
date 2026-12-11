@@ -37,3 +37,13 @@ node tests/freq-studio-browser.cjs
 ```
 
 Database tests run in isolated PGlite. Browser tests mock authentication/API responses and cover admin authoring, publishing, campaign generation, reporting, public pages, event attribution, escaping and mobile layouts. Existing studio export tests confirm Phase 2 work remains usable. Live API checks verify published-page lookup and unauthenticated management/report denial. Live smoke SQL can run a complete save/track/report sequence inside a rolled-back transaction without leaving test releases or events.
+
+## Scheduled database health check
+
+`.github/workflows/supabase-health.yml` performs a read-only database lookup every eight hours (00:17, 08:17 and 16:17 UTC). It also runs manually from GitHub Actions and when its implementation/configuration changes on `main`. The job uses only the existing public publishable key, has read-only repository permissions, retries transient failures, and exits unsuccessfully if the database lookup fails. It does not create releases, visits, clicks, or fake campaign activity, and does not need your Mac to be running. No additional service or subscription is required.
+
+Run locally with `node tools/supabase-health.mjs`. Test failure handling with `node --test tests/supabase-health.test.js`. Review results in the repository's **Actions → Supabase database health** workflow. GitHub's existing notification settings control failure notifications; the workflow does not send email itself.
+
+This helps maintain database activity but does not guarantee that a Free project will never pause. GitHub can delay scheduled runs and automatically disables schedules in public repositories after 60 days without repository activity. While actively developing, normal commits keep the repository active; if development stops, review the Actions schedule before that period elapses. No automatic dummy commits or additional repository write permissions are used. A paid Supabase plan is the supported way to eliminate inactivity pausing.
+
+References: [Supabase project pausing](https://supabase.com/docs/guides/platform/free-project-pausing), [GitHub scheduled workflow behavior](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule).
