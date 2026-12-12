@@ -81,7 +81,20 @@ async function measureRhythm(audio){
    const left=scores[lag-1],peak=scores[lag],right=scores[lag+1];
    if(peak<best*.9||peak<left||peak<=right)continue;
    const offset=.5*(left-right)/(left-2*peak+right);
-   bpm=Math.round(Math.max(60,Math.min(220,beatsPerMinute/(lag+offset))));
+   const period=lag+offset;
+   let tempo=beatsPerMinute/period;
+   if(tempo<96){
+    // Alternating accents can make every second beat the strongest repeat.
+    // Require a distinct peak halfway between accents before counting both.
+    const half=Math.round(period/2);
+    let midpoint=half;
+    for(let t=half-1;t<=half+1;t++)if(scores[t]>scores[midpoint])midpoint=t;
+    const pulse=scores[midpoint];
+    const background=(scores[midpoint-3]+scores[midpoint+3])/2;
+    if(pulse>=peak*.18&&pulse-background>=peak*.08&&
+       pulse>=scores[midpoint-1]&&pulse>=scores[midpoint+1])tempo*=2;
+   }
+   bpm=Math.round(Math.max(60,Math.min(220,tempo)));
    break;
   }
  }
