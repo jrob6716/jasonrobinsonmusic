@@ -16,7 +16,7 @@ function mount(el,release){wave?.destroy();root?.querySelector('#studio-listen')
  el.addEventListener('change',e=>{if(e.target.id==='studio-bpm'&&Number.isFinite(e.target.valueAsNumber))e.target.value=Math.round(e.target.valueAsNumber);if(e.target.id?.startsWith('studio-')&&e.target.type!=='file')state.settings[e.target.id]=e.target.value;if(['studio-start','studio-duration'].includes(e.target.id))syncWave();});
  el.addEventListener('input',e=>{if(e.target.dataset.resultCaption!==undefined)state.results[Number(e.target.dataset.resultCaption)].caption=e.target.value;if(e.target.id?.startsWith('studio-')&&e.target.type!=='file')state.settings[e.target.id]=e.target.value;if(['studio-start','studio-duration'].includes(e.target.id))syncWave();});
  el.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='clear-results'){for(const r of state.results){URL.revokeObjectURL(r.url);URL.revokeObjectURL(r.reportURL);}state.results=[];results();status('Session exports cleared. Downloaded files and calendar plans are unchanged.');}if(b.dataset.removeAsset){FreqVisuals.remove(b.dataset.removeAsset);assetList();}if(b.dataset.planResult!==undefined){const result=state.results[Number(b.dataset.planResult)];const saved=FreqCampaign.add(result);status(saved?'Added to your content calendar. Choose its date and platform in Content calendar.':'Added for this session, but browser storage is unavailable. Export the calendar to keep the plan.');}if(b.dataset.copyResult!==undefined){try{await navigator.clipboard.writeText(state.results[Number(b.dataset.copyResult)].caption);status('Caption copied.');}catch{status('Select and copy the caption text.');}}});
- el.querySelector('#studio-audio').addEventListener('change',loadAudio);el.querySelector('#studio-art').addEventListener('change',loadArt);el.querySelector('#studio-clips').addEventListener('change',loadClips);el.querySelector('#stock-auto').onclick=autoStock;el.querySelector('#studio-analyze').onclick=analyze;el.querySelector('#studio-generate').onclick=generate;el.querySelector('#studio-cancel').onclick=()=>{state.cancelled=true;state.abortRender?.();};
+ bindAudioDrop(el.querySelector('#studio-waveform'));el.querySelector('#studio-audio').addEventListener('change',e=>loadAudio(e.target.files[0]));el.querySelector('#studio-art').addEventListener('change',loadArt);el.querySelector('#studio-clips').addEventListener('change',loadClips);el.querySelector('#stock-auto').onclick=autoStock;el.querySelector('#studio-analyze').onclick=analyze;el.querySelector('#studio-generate').onclick=generate;el.querySelector('#studio-cancel').onclick=()=>{state.cancelled=true;state.abortRender?.();};
  wave=FreqWaveform.mount(el.querySelector('#studio-waveform'),{player:el.querySelector('#studio-listen'),isBusy:()=>state.busy,onChange:selection=>{for(const [id,value]of [['studio-start',selection.start],['studio-duration',selection.duration]]){el.querySelector('#'+id).value=value;state.settings[id]=value;}},onPlaySelection:()=>{state.previewEnd=null;}});if(state.audio)state.wavePeaks=wave.load(state.audio,{start:Number(el.querySelector('#studio-start').value),duration:Number(el.querySelector('#studio-duration').value)},state.wavePeaks);assetList();results();}
 function syncWave(){wave?.sync({start:Number(root.querySelector('#studio-start').value),duration:Number(root.querySelector('#studio-duration').value)});}
 function assetList(){const el=root.querySelector('#visual-assets');if(!el)return;el.innerHTML=FreqVisuals.library.length?`<p class="eyebrow">Visual library / ${FreqVisuals.library.length} assets</p><div class="asset-grid">${FreqVisuals.library.map(c=>`<article>${c.kind==='image'?`<img src="${c.url}" alt="${esc(c.name)}">`:`<video controls muted playsinline preload="metadata" src="${c.url}"></video>`}<p>${esc(c.name)}</p><small>${c.kind==='video'?time(c.duration):'Photo / motion crop'}</small>${c.credit?`<a href="${esc(c.credit.page)}" target="_blank" rel="noopener noreferrer">${esc(c.credit.creator)} / ${esc(c.credit.provider)} ↗</a>`:'<small>Your uploaded asset</small>'}<button class="text-button" data-remove-asset="${c.id}">Remove</button></article>`).join('')}</div>`:'<p class="note">No visual assets added. Automatic visuals work immediately without stock footage or uploads.</p>';}
@@ -35,7 +35,44 @@ async function trackDetails(file){
  }catch{/* Untagged and unreadable metadata still allow filename-based editing. */}
  return {title:tags.title?.trim()||filenameTitle,artist:tags.artist?.trim()||parts?.[1].trim()||''};
 }
-async function loadAudio(e){const f=e.target.files[0];if(!f)return;if(f.size>150*1024*1024){status('Please choose an audio file smaller than 150 MB.');return;}lock(true);status('Decoding audio on this device…');let context;try{context=new AudioContext();const audio=await context.decodeAudioData(await f.arrayBuffer());if(audio.duration<5||audio.duration>900)throw Error('Please choose a track between 5 seconds and 15 minutes.');status('Analyzing track tempo…');
+function bindAudioDrop(zone){
+ let depth=0;
+ const hasFiles=e=>Array.from(e.dataTransfer?.types||[]).includes('Files');
+ zone.addEventListener('dragenter',e=>{
+  if(!hasFiles(e))return;
+  e.preventDefault();
+  depth++;
+  zone.classList.toggle('track-dragging',!state.busy);
+ });
+ zone.addEventListener('dragover',e=>{
+  if(!hasFiles(e))return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect=state.busy?'none':'copy';
+ });
+ zone.addEventListener('dragleave',()=>{
+  depth=Math.max(0,depth-1);
+  if(!depth)zone.classList.remove('track-dragging');
+ });
+ zone.addEventListener('drop',async e=>{
+  e.preventDefault();
+  depth=0;
+  zone.classList.remove('track-dragging');
+  if(state.busy)return;
+  const files=e.dataTransfer.files;
+  if(!files.length)return;
+  if(files.length!==1){status('Drop one audio track at a time.');return;}
+  const file=files[0];
+  if(file.type&&!file.type.startsWith('audio/')&&!/\.(wav|wave|mp3|m4a|aif|aiff|flac|ogg|opus|aac|weba|webm|mp4)$/i.test(file.name)){
+   status('Drop an audio track, such as a WAV or MP3 file.');return;
+  }
+  if(await loadAudio(file)){
+   const picked=new DataTransfer();
+   picked.items.add(file);
+   root.querySelector('#studio-audio').files=picked.files;
+  }
+ });
+}
+async function loadAudio(f){if(!f||state.busy)return;if(f.size>150*1024*1024){status('Please choose an audio file smaller than 150 MB.');return;}lock(true);status('Decoding audio on this device…');let context;try{context=new AudioContext();const audio=await context.decodeAudioData(await f.arrayBuffer());if(audio.duration<5||audio.duration>900)throw Error('Please choose a track between 5 seconds and 15 minutes.');status('Analyzing track tempo…');
  const rhythm=await measureRhythm(audio);
  const details=await trackDetails(f);
  state.rhythm=rhythm;
@@ -47,7 +84,7 @@ async function loadAudio(e){const f=e.target.files[0];if(!f)return;if(f.size>150
   field.value=value.slice(0,field.maxLength);
   state.settings[field.id]=field.value;
  }
- state.audio=audio;state.analysis=null;delete state.settings['studio-start'];delete state.settings['studio-duration'];root.querySelector('#studio-start').value=0;root.querySelector('#studio-duration').value=Math.min(15,audio.duration);if(state.audioURL)URL.revokeObjectURL(state.audioURL);state.audioURL=URL.createObjectURL(f);const player=root.querySelector('#studio-listen');player.src=state.audioURL;player.hidden=true;state.wavePeaks=wave.load(audio,{start:0,duration:Math.min(15,audio.duration)});state.settings['studio-start']=0;state.settings['studio-duration']=Math.min(15,audio.duration);status(`Track loaded / ${time(audio.duration)}. ${rhythm.bpm?'Estimated '+tempoField.value+' BPM.':'No clear beat detected. Enter the editing BPM manually.'} ${details.artist?'Find a promo section or set your own.':'Enter the artist name before generating an edit.'}`);}catch(error){status(`Could not load audio: ${error.message}`);}finally{await context?.close();lock(false);}}
+ state.audio=audio;state.analysis=null;delete state.settings['studio-start'];delete state.settings['studio-duration'];root.querySelector('#studio-start').value=0;root.querySelector('#studio-duration').value=Math.min(15,audio.duration);if(state.audioURL)URL.revokeObjectURL(state.audioURL);state.audioURL=URL.createObjectURL(f);const player=root.querySelector('#studio-listen');player.src=state.audioURL;player.hidden=true;state.wavePeaks=wave.load(audio,{start:0,duration:Math.min(15,audio.duration)});state.settings['studio-start']=0;state.settings['studio-duration']=Math.min(15,audio.duration);status(`Track loaded / ${time(audio.duration)}. ${rhythm.bpm?'Estimated '+tempoField.value+' BPM.':'No clear beat detected. Enter the editing BPM manually.'} ${details.artist?'Find a promo section or set your own.':'Enter the artist name before generating an edit.'}`);return true;}catch(error){status(`Could not load audio: ${error.message}`);}finally{await context?.close();lock(false);}}
 async function loadArt(e){const f=e.target.files[0];if(!f)return;if(f.size>20*1024*1024){status('Please choose artwork smaller than 20 MB.');return;}try{const image=await createImageBitmap(f);if(state.artURL)URL.revokeObjectURL(state.artURL);state.art?.close();state.art=image;state.artURL=URL.createObjectURL(f);const img=root.querySelector('#studio-art-preview');img.src=state.artURL;img.hidden=false;status('Artwork ready.');}catch{status('Could not read this image. Please use a JPG, PNG, or WebP.');}}
 async function measureRhythm(audio){
  const hop=Math.round(audio.sampleRate/100),framesPerSecond=audio.sampleRate/hop;

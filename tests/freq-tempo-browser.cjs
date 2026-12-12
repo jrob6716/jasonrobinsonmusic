@@ -24,8 +24,19 @@ function pulseTrack(bpm,weakBeat){
   const page=await browser.newPage();
   await page.goto((process.env.FREQ_TEST_URL||'http://localhost:4173/freq/')+'#studio');
   for(const [bpm,accent] of [[140,.18],[70,1],[174,.25]]){
-   await page.locator('#studio-audio').setInputFiles({name:'Pulse - '+bpm+'.wav',mimeType:'audio/wav',buffer:pulseTrack(bpm,accent)});
+   const name='Pulse - '+bpm+'.wav',buffer=pulseTrack(bpm,accent);
+   if(bpm===70)await page.locator('#studio-audio').setInputFiles({name,mimeType:'audio/wav',buffer});
+   else{
+    const transfer=await page.evaluateHandle(({name,base64})=>{
+     const data=new DataTransfer();
+     data.items.add(new File([Uint8Array.from(atob(base64),c=>c.charCodeAt(0))],name,{type:'audio/wav'}));
+     return data;
+    },{name,base64:buffer.toString('base64')});
+    for(const event of ['dragenter','dragover','drop'])await page.locator('#wave-editor').dispatchEvent(event,{dataTransfer:transfer});
+    await transfer.dispose();
+   }
    await page.waitForFunction(title=>document.querySelector('#studio-title').value===title&&!document.querySelector('#studio-bpm').disabled,String(bpm));
+   assert.equal(await page.locator('#studio-audio').evaluate(input=>input.files[0].name),name);
    assert.equal(await page.locator('#studio-bpm').inputValue(),String(bpm),'Pulse at '+bpm+' BPM');
   }
   console.log('Passed accented 140 and 174 BPM and straight 70 BPM upload checks.');
