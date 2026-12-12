@@ -41,3 +41,11 @@ node tests/freq-links-browser.cjs
 ```
 
 The new checks cover gapless tempo-grid plans, bounded source seeks/short-clip loops, distinct seeds, neutral copy defaults, valid escaped/folded ICS, all three automatic exports and full decode, real local-footage motion, mocked Pexels imports and source records, absence of API keys in persisted data/reports, editable captions, persistent calendar state and mobile overflow. The existing artwork export and release-page tests remain part of regression coverage.
+
+## Waveform section editor
+
+The content studio now uses a local canvas waveform built from the decoded audio. The overview pans the detailed waveform; zoom controls and Fit selection help inspect a section. Scrub moves the playhead without changing the region. Select region lets users drag out a new 5–30 second selection. Orange edge handles trim it, and the top bar moves the complete region. Pointer capture supports mouse/touch dragging. Focused handles accept arrow keys in 0.1-second steps, or 1-second steps with Shift; Home/End move to valid bounds.
+
+Play track auditions the whole track from the playhead. Play selection auditions the chosen section and can loop it. The displayed selection controls the renderer and edit-plan report. Fine timing exposes the existing exact start/length overrides, and invalid manual values still prevent generation. Audio analysis updates the visual region automatically. The decoded waveform and chosen section remain during workspace navigation but are not stored after a page reload. No waveform library or remote audio upload is required.
+
+Run `node tests/freq-waveform-browser.cjs` against the local static server to check scrubbing, selection creation/movement/trim, keyboard adjustments, zoom, preview/loop behavior, navigation retention, mobile overflow, and the selected start/length in an actual generated export.
