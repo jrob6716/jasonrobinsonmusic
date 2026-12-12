@@ -23,8 +23,7 @@ const path=require('node:path');
   await page.goto((process.env.FREQ_TEST_URL||'http://localhost:4173/freq/')+'#studio');
   for(let pass=0;pass<2;pass++){
    await page.locator('#stock-search summary').click();
-   await page.locator('#stock-key').fill('test-pexels-key');
-   await page.locator('#stock-provider').selectOption('Pixabay');
+   assert.equal(await page.locator('#stock-provider').count(),0);
    assert.equal(await page.locator('#stock-key').inputValue(),'');
    await page.locator('#stock-key').fill('test-pixabay-key');
    await page.locator('#stock-auto').click();
@@ -36,6 +35,6 @@ const path=require('node:path');
    assert.equal(searches,1);
    if(!pass)await page.reload();
   }
-  console.log('Passed Pixabay photo import, provider isolation, source credits and 24-hour search cache reuse across reload.');
+  console.log('Passed Pixabay photo import, source credits and 24-hour search cache reuse across reload.');
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
