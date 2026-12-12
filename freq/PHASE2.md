@@ -4,20 +4,20 @@
 
 1. Open Content studio and choose your track. Artwork is required only for the original artwork templates.
 2. Use **Automatic procedural visuals** to create neon tunnels, VHS-style waves, geometric studio graphics or a stylized night-drive scene without any stock media or API key.
-3. Alternatively, search/import stock photos and videos through Pexels, or add your own images and clips to the visual library. Imports are capped at 12 assets, 150 MB per asset and 500 MB total. Videos must be browser-decodable and under 15 minutes. No source audio or artwork is sent to a stock provider.
+3. Alternatively, search/import stock photos through Pixabay or photos and videos through Pexels, or add your own images and clips to the visual library. Imports are capped at 12 assets, 150 MB per asset and 500 MB total. Videos must be browser-decodable and under 15 minutes. No source audio or artwork is sent to a stock provider.
 4. Analyze the track for an energetic section, or set the section yourself. Review the excerpt and edit the tempo. Choose a treatment and one to three variations; a batch is capped at six exports. Original artwork templates have one variation per style.
 5. Generate, review and download the videos. Rendering is real-time and requires a visible tab. Cancel stops the current render and preserves completed exports. Refreshing discards source assets and undownloaded exports.
 6. Review/edit the generated caption, then copy it or add the video to Content calendar. Calendar items store metadata and captions locally, not the video files. Edit dates, times, target platforms and readiness for manual publishing. Export an ICS file to import into a calendar app.
 
 ## Automated visual sourcing
 
-Pexels is the first implemented stock provider. A user supplies their own API key in the studio; the key stays in page memory, is never stored in localStorage or Git, and is sent only in the Pexels API Authorization header. Keyword searches are initiated explicitly and import up to three unique assets per search. Search results are cached in memory. Stock media is downloaded into local blobs for editing, avoiding tainted canvases and permanent remote dependencies in generated exports.
+Choose Pixabay for portrait photos or Pexels for photos and video. Enter a personal provider key, then search to import up to three images or clips. Changing providers clears the key field. Pixabay receives the key as an API query parameter and Pexels receives it in the Authorization header.
 
-The app links to Pexels, retains contributor credits/source-page URLs/license links/retrieval times, and includes those records in each exported edit-plan JSON. Asset suitability and rights remain subject to the provider terms; the app does not infer endorsement or certify releases of identifiable people/brands. Pexels API access must be tested with a real user key. Automated tests mock the provider responses and media download, including attribution and nonpersistence of the key.
+The editor downloads the selected media into local blobs. Source pages, creators, providers, license links and retrieval times are retained in the edit plan. Pixabay search metadata is cached locally for 24 hours. The cache excludes API keys. Pexels search results stay in page memory.
 
-Provider docs: https://www.pexels.com/api/documentation/ and https://www.pexels.com/license/.
+Provider documentation is available from [Pixabay](https://pixabay.com/api/docs/) and [Pexels](https://www.pexels.com/api/documentation/).
 
-Pixabay, AI image/video models, and automatic background stock searches are not connected. No paid AI service is called. Procedural visuals are code-generated motion graphics rather than generative AI. Keys do not persist across page reloads or navigation away from the studio.
+AI image/video models, and automatic background stock searches are not connected. No paid AI service is called. Procedural visuals are code-generated motion graphics rather than generative AI. Keys do not persist across page reloads or navigation away from the studio.
 
 ## Editing behavior
 
