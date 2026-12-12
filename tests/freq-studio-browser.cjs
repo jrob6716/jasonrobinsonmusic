@@ -34,6 +34,12 @@ const {execFileSync}=require('node:child_process');
  assert.equal(await artist.inputValue(),'Studio Artist');
  const tempo=page.locator('#studio-bpm');
  assert.ok(Math.abs(Number(await tempo.inputValue())-144)<2);
+ assert.match(await tempo.inputValue(),/^\d+$/);
+ for(const [input,expected] of [['145.1','145'],['145.8','146']]){
+  await tempo.fill(input);
+  await tempo.press('Tab');
+  assert.equal(await tempo.inputValue(),expected);
+ }
  await tempo.fill('140');
 await page.locator('#studio-art').setInputFiles(path.resolve(__dirname,'../images/catalog-photo.jpg'));await page.waitForFunction(()=>document.querySelector('#studio-status').textContent.includes('Artwork ready'));
  await page.locator('#studio-analyze').click();await page.waitForFunction(()=>document.querySelector('#studio-status').textContent.includes('Suggested:'));assert.ok(Number(await page.locator('#studio-start').inputValue())>=0);assert.equal(await tempo.inputValue(),'140');
