@@ -32,8 +32,11 @@ const {execFileSync}=require('node:child_process');
  await upload(audio);
  assert.equal(await title.inputValue(),'Test Release');
  assert.equal(await artist.inputValue(),'Studio Artist');
+ const tempo=page.locator('#studio-bpm');
+ assert.ok(Math.abs(Number(await tempo.inputValue())-144)<2);
+ await tempo.fill('140');
 await page.locator('#studio-art').setInputFiles(path.resolve(__dirname,'../images/catalog-photo.jpg'));await page.waitForFunction(()=>document.querySelector('#studio-status').textContent.includes('Artwork ready'));
- await page.locator('#studio-analyze').click();await page.waitForFunction(()=>document.querySelector('#studio-status').textContent.includes('Suggested:'));assert.ok(Number(await page.locator('#studio-start').inputValue())>=0);
+ await page.locator('#studio-analyze').click();await page.waitForFunction(()=>document.querySelector('#studio-status').textContent.includes('Suggested:'));assert.ok(Number(await page.locator('#studio-start').inputValue())>=0);assert.equal(await tempo.inputValue(),'140');
  if(!await page.locator('#wave-precision').getAttribute('open').then(v=>v!==null))await page.locator('#wave-precision summary').click();await page.locator('#studio-start').fill('7');await page.locator('#studio-duration').fill('5');await page.locator('#studio-generate').click();assert.match(await page.locator('#studio-status').textContent(),/valid section/);
  if(!await page.locator('#wave-precision').getAttribute('open').then(v=>v!==null))await page.locator('#wave-precision summary').click();await page.locator('#studio-start').fill('0');await page.locator('#studio-style').selectOption('all');await page.locator('#studio-generate').click();await page.waitForFunction(()=>document.querySelectorAll('#studio-results video').length===3,null,{timeout:60000});await page.waitForFunction(()=>!document.querySelector('#studio-generate').disabled);
  for(let i=0;i<3;i++){const wait=page.waitForEvent('download');await page.locator('#studio-results a.primary').nth(i).click();const dl=await wait,file=path.join(dir,dl.suggestedFilename());await dl.saveAs(file);const info=JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-of','json',file]));const v=info.streams.find(s=>s.codec_type==='video');assert.equal(v.width,1080);assert.equal(v.height,1920);assert.ok(info.streams.some(s=>s.codec_type==='audio'));execFileSync('ffmpeg',['-v','error','-i',file,'-f','null','-']);}
