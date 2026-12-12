@@ -1,3 +1,7 @@
 [functions.private-music]
 # Share recipients have no login. Admin requests are authenticated inside the function.
 verify_jwt = false
+
+[functions.unsplash]
+# Public photo search and selection tracking use the app's server-side Unsplash Access Key.
+verify_jwt = false
