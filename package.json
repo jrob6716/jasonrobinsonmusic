@@ -4,10 +4,13 @@
   "type": "module",
   "scripts": {
     "test": "node --test tests/private-listening.test.js && node tests/private-music-db.cjs && deno test --node-modules-dir=none --allow-env --allow-net supabase/functions/private-music/index.test.ts",
-    "test:browser": "node tests/private-music-browser.cjs"
+    "test:browser": "node tests/private-music-browser.cjs",
+    "build:audio-tags": "esbuild tools/freq/audio-tags.js --bundle --minify --format=esm --platform=browser --outfile=freq/vendor/audio-tags.js"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.16",
+    "esbuild": "0.28.2",
+    "music-metadata": "13.3.0",
     "playwright": "1.65.1"
   }
 }
